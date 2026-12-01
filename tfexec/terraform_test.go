@@ -20,6 +20,11 @@ import (
 var tfCache *testutil.TFCache
 
 func TestMain(m *testing.M) {
+	if os.Getenv("TFEXEC_TEST_PLAN_JSON_STDOUT") == "1" {
+		runPlanJSONStdoutMock()
+		return
+	}
+
 	if rawDuration := os.Getenv("MOCK_SLEEP_DURATION"); rawDuration != "" {
 		sleepMock(rawDuration)
 		return

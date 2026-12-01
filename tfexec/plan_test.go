@@ -4,7 +4,10 @@
 package tfexec
 
 import (
+	"bytes"
 	"context"
+	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -340,4 +343,49 @@ func TestPlanCmd_MinimalRefresh(t *testing.T) {
 			t.Fatalf("expected error to contain %q, got: %q", expectedErr, err)
 		}
 	})
+}
+
+func TestPlanJSONStdout(t *testing.T) {
+	ctx := context.Background()
+	executable, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tf, err := NewTerraform(t.TempDir(), executable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tf.SetEnv(map[string]string{"TFEXEC_TEST_PLAN_JSON_STDOUT": "1"})
+	if _, _, err := tf.Version(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+
+	var log, plan bytes.Buffer
+	tf.SetStdout(&log)
+	if _, err := tf.PlanJSON(ctx, &plan); err != nil {
+		t.Fatal(err)
+	}
+	if workspace, err := tf.WorkspaceShow(ctx); err != nil || workspace != "default" {
+		t.Fatalf("WorkspaceShow() = %q, %v; want default, nil", workspace, err)
+	}
+	if got, want := plan.String(), "{\"type\":\"planned_change\"}\n"; got != want {
+		t.Errorf("plan stdout = %q; want %q", got, want)
+	}
+	if got, want := log.String(), "default\n"; got != want {
+		t.Errorf("configured stdout = %q; want %q", got, want)
+	}
+}
+
+func runPlanJSONStdoutMock() {
+	switch os.Args[1] {
+	case "version":
+		fmt.Println(`{"terraform_version":"1.5.0"}`)
+	case "plan":
+		fmt.Println(`{"type":"planned_change"}`)
+	case "workspace":
+		fmt.Println("default")
+	default:
+		fmt.Fprintln(os.Stderr, "unexpected Terraform command:", os.Args[1:])
+		os.Exit(1)
+	}
 }

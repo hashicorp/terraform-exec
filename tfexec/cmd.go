@@ -210,6 +210,10 @@ func (tf *Terraform) buildTerraformCmd(ctx context.Context, mergeEnv map[string]
 	return cmd
 }
 
+func (tf *Terraform) runTerraformCmd(ctx context.Context, cmd *exec.Cmd) error {
+	return tf.runTerraformCmdWithStdout(ctx, cmd, mergeWriters(cmd.Stdout, tf.stdout))
+}
+
 // runTerraformCmdJSON runs a given command that produces a single, static JSON output.
 // This is decoded into the provided v argument.
 func (tf *Terraform) runTerraformCmdJSON(ctx context.Context, cmd *exec.Cmd, v interface{}) error {

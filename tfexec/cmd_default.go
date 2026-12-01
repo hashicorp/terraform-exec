@@ -9,12 +9,13 @@ package tfexec
 import (
 	"context"
 	"fmt"
+	"io"
 	"os/exec"
 	"strings"
 	"sync"
 )
 
-func (tf *Terraform) runTerraformCmd(ctx context.Context, cmd *exec.Cmd) error {
+func (tf *Terraform) runTerraformCmdWithStdout(ctx context.Context, cmd *exec.Cmd, stdoutWriter io.Writer) error {
 	var errBuf strings.Builder
 
 	// check for early cancellation
@@ -27,7 +28,6 @@ func (tf *Terraform) runTerraformCmd(ctx context.Context, cmd *exec.Cmd) error {
 	// Read stdout / stderr logs from pipe instead of setting cmd.Stdout and
 	// cmd.Stderr because it can cause hanging when killing the command
 	// https://github.com/golang/go/issues/23019
-	stdoutWriter := mergeWriters(cmd.Stdout, tf.stdout)
 	stderrWriter := mergeWriters(tf.stderr, &errBuf)
 
 	cmd.Stderr = nil

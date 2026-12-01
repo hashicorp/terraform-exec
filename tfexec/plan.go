@@ -154,14 +154,12 @@ func (tf *Terraform) PlanJSON(ctx context.Context, w io.Writer, opts ...PlanOpti
 		return false, fmt.Errorf("terraform plan -json was added in 0.15.3: %w", err)
 	}
 
-	tf.SetStdout(w)
-
 	cmd, err := tf.planJSONCmd(ctx, opts...)
 	if err != nil {
 		return false, err
 	}
 
-	err = tf.runTerraformCmd(ctx, cmd)
+	err = tf.runTerraformCmdWithStdout(ctx, cmd, mergeWriters(w))
 	if err != nil && cmd.ProcessState.ExitCode() == 2 {
 		return true, nil
 	}
