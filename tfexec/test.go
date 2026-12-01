@@ -36,17 +36,8 @@ func (tf *Terraform) Test(ctx context.Context, w io.Writer, opts ...TestOption) 
 		return fmt.Errorf("terraform test was added in 1.6.0: %w", err)
 	}
 
-	tf.SetStdout(w)
-
 	testCmd := tf.testCmd(ctx)
-
-	err = tf.runTerraformCmd(ctx, testCmd)
-
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return tf.runTerraformCmdWithStdout(ctx, testCmd, mergeWriters(w))
 }
 
 func (tf *Terraform) testCmd(ctx context.Context, opts ...TestOption) *exec.Cmd {

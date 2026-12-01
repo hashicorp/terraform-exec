@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -345,43 +346,62 @@ func TestPlanCmd_MinimalRefresh(t *testing.T) {
 	})
 }
 
-func TestPlanJSONStdout(t *testing.T) {
-	ctx := context.Background()
+func TestJSONCommandStdout(t *testing.T) {
 	executable, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	tf, err := NewTerraform(t.TempDir(), executable)
-	if err != nil {
-		t.Fatal(err)
-	}
-	tf.SetEnv(map[string]string{"TFEXEC_TEST_PLAN_JSON_STDOUT": "1"})
-	if _, _, err := tf.Version(ctx, false); err != nil {
-		t.Fatal(err)
-	}
 
-	var log, plan bytes.Buffer
-	tf.SetStdout(&log)
-	if _, err := tf.PlanJSON(ctx, &plan); err != nil {
-		t.Fatal(err)
+	tests := []struct {
+		name string
+		run  func(*Terraform, context.Context, io.Writer) error
+	}{
+		{"PlanJSON", func(tf *Terraform, ctx context.Context, w io.Writer) error {
+			_, err := tf.PlanJSON(ctx, w)
+			return err
+		}},
+		{"ApplyJSON", func(tf *Terraform, ctx context.Context, w io.Writer) error { return tf.ApplyJSON(ctx, w) }},
+		{"DestroyJSON", func(tf *Terraform, ctx context.Context, w io.Writer) error { return tf.DestroyJSON(ctx, w) }},
+		{"RefreshJSON", func(tf *Terraform, ctx context.Context, w io.Writer) error { return tf.RefreshJSON(ctx, w) }},
+		{"InitJSON", func(tf *Terraform, ctx context.Context, w io.Writer) error { return tf.InitJSON(ctx, w) }},
+		{"Test", func(tf *Terraform, ctx context.Context, w io.Writer) error { return tf.Test(ctx, w) }},
 	}
-	if workspace, err := tf.WorkspaceShow(ctx); err != nil || workspace != "default" {
-		t.Fatalf("WorkspaceShow() = %q, %v; want default, nil", workspace, err)
-	}
-	if got, want := plan.String(), "{\"type\":\"planned_change\"}\n"; got != want {
-		t.Errorf("plan stdout = %q; want %q", got, want)
-	}
-	if got, want := log.String(), "default\n"; got != want {
-		t.Errorf("configured stdout = %q; want %q", got, want)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.Background()
+			tf, err := NewTerraform(t.TempDir(), executable)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tf.SetEnv(map[string]string{"TFEXEC_TEST_JSON_COMMAND_STDOUT": "1"})
+			if _, _, err := tf.Version(ctx, false); err != nil {
+				t.Fatal(err)
+			}
+
+			var configured, output bytes.Buffer
+			tf.SetStdout(&configured)
+			if err := tt.run(tf, ctx, &output); err != nil {
+				t.Fatal(err)
+			}
+			if workspace, err := tf.WorkspaceShow(ctx); err != nil || workspace != "default" {
+				t.Fatalf("WorkspaceShow() = %q, %v; want default, nil", workspace, err)
+			}
+			if got, want := output.String(), `{"type":"log"}`+"\n"; got != want {
+				t.Errorf("command stdout = %q; want %q", got, want)
+			}
+			if got, want := configured.String(), "default\n"; got != want {
+				t.Errorf("configured stdout = %q; want %q", got, want)
+			}
+		})
 	}
 }
 
-func runPlanJSONStdoutMock() {
+func runJSONCommandStdoutMock() {
 	switch os.Args[1] {
 	case "version":
-		fmt.Println(`{"terraform_version":"1.5.0"}`)
-	case "plan":
-		fmt.Println(`{"type":"planned_change"}`)
+		fmt.Println(`{"terraform_version":"1.9.0"}`)
+	case "plan", "apply", "destroy", "refresh", "init", "test":
+		fmt.Println(`{"type":"log"}`)
 	case "workspace":
 		fmt.Println("default")
 	default:

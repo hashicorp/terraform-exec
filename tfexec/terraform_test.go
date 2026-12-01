@@ -20,8 +20,8 @@ import (
 var tfCache *testutil.TFCache
 
 func TestMain(m *testing.M) {
-	if os.Getenv("TFEXEC_TEST_PLAN_JSON_STDOUT") == "1" {
-		runPlanJSONStdoutMock()
+	if os.Getenv("TFEXEC_TEST_JSON_COMMAND_STDOUT") == "1" {
+		runJSONCommandStdoutMock()
 		return
 	}
 

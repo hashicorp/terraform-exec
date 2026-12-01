@@ -116,14 +116,12 @@ func (tf *Terraform) DestroyJSON(ctx context.Context, w io.Writer, opts ...Destr
 		return fmt.Errorf("terraform destroy -json was added in 0.15.3: %w", err)
 	}
 
-	tf.SetStdout(w)
-
 	cmd, err := tf.destroyJSONCmd(ctx, opts...)
 	if err != nil {
 		return err
 	}
 
-	return tf.runTerraformCmd(ctx, cmd)
+	return tf.runTerraformCmdWithStdout(ctx, cmd, mergeWriters(w))
 }
 
 func (tf *Terraform) destroyCmd(ctx context.Context, opts ...DestroyOption) (*exec.Cmd, error) {

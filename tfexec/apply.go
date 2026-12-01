@@ -136,14 +136,12 @@ func (tf *Terraform) ApplyJSON(ctx context.Context, w io.Writer, opts ...ApplyOp
 		return fmt.Errorf("terraform apply -json was added in 0.15.3: %w", err)
 	}
 
-	tf.SetStdout(w)
-
 	cmd, err := tf.applyJSONCmd(ctx, opts...)
 	if err != nil {
 		return err
 	}
 
-	return tf.runTerraformCmd(ctx, cmd)
+	return tf.runTerraformCmdWithStdout(ctx, cmd, mergeWriters(w))
 }
 
 func (tf *Terraform) applyCmd(ctx context.Context, opts ...ApplyOption) (*exec.Cmd, error) {

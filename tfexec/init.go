@@ -134,14 +134,12 @@ func (tf *Terraform) InitJSON(ctx context.Context, w io.Writer, opts ...InitOpti
 		return fmt.Errorf("terraform init -json was added in 1.9.0: %w", err)
 	}
 
-	tf.SetStdout(w)
-
 	cmd, err := tf.initJSONCmd(ctx, opts...)
 	if err != nil {
 		return err
 	}
 
-	return tf.runTerraformCmd(ctx, cmd)
+	return tf.runTerraformCmdWithStdout(ctx, cmd, mergeWriters(w))
 }
 
 func (tf *Terraform) initCmd(ctx context.Context, opts ...InitOption) (*exec.Cmd, error) {

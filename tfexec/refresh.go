@@ -94,14 +94,12 @@ func (tf *Terraform) RefreshJSON(ctx context.Context, w io.Writer, opts ...Refre
 		return fmt.Errorf("terraform refresh -json was added in 0.15.3: %w", err)
 	}
 
-	tf.SetStdout(w)
-
 	cmd, err := tf.refreshJSONCmd(ctx, opts...)
 	if err != nil {
 		return err
 	}
 
-	return tf.runTerraformCmd(ctx, cmd)
+	return tf.runTerraformCmdWithStdout(ctx, cmd, mergeWriters(w))
 }
 
 func (tf *Terraform) refreshCmd(ctx context.Context, opts ...RefreshCmdOption) (*exec.Cmd, error) {
